@@ -15,6 +15,8 @@ from _setup.deploy import (
     _ryujinx_layout,
     _sd_layout,
     deploy_to_custom_folder,
+    deploy_to_eden,
+    _eden_layout,
     deploy_to_ryujinx,
     deploy_to_sd,
     detect_ryujinx_path,
@@ -69,6 +71,26 @@ def test_deploy_to_sd_copies_and_creates_parents(tmp_path: Path) -> None:
     assert result.ok, result.error
     assert len(result.files) == 2
     expected = _sd_layout(sd_root)
+    for key, dest in expected.items():
+        assert dest.exists(), f"{key} not at {dest}"
+        assert dest.read_bytes() == sources[key].read_bytes()
+
+
+def test_eden_layout_uses_named_mod_folder(tmp_path: Path) -> None:
+    dests = _eden_layout(tmp_path)
+    mod = tmp_path / "smo-archipelago"
+    assert dests["subsdk9"] == mod / "exefs" / "subsdk9"
+    assert dests["main.npdm"] == mod / "exefs" / "main.npdm"
+
+
+def test_deploy_to_eden_copies_and_creates_parents(tmp_path: Path) -> None:
+    sources = _make_fake_build(tmp_path)
+    mod_data_root = tmp_path / "EdenModData"
+    mod_data_root.mkdir()
+    result = deploy_to_eden(mod_data_root, sources)
+    assert result.ok, result.error
+    assert len(result.files) == 2
+    expected = _eden_layout(mod_data_root)
     for key, dest in expected.items():
         assert dest.exists(), f"{key} not at {dest}"
         assert dest.read_bytes() == sources[key].read_bytes()
