@@ -111,8 +111,8 @@ to it, exactly like every other AP client.
       - **Ryujinx:** if you already have Ryujinx set up locally, the wizard
         copies to `%APPDATA%/Ryujinx/mods/contents/...`.
    7. Done — wizard closes and returns control to SMO Client.
-6. **Boot SMO.** On your Switch (or in Ryujinx, if that's where you
-   deployed) — the mod loads on game start. It dials your PC every
+6. **Boot SMO.** On your Switch or in your chosen emulator — the mod loads
+   on game start. It dials your PC every
    couple seconds until SMO Client is listening (port 17777 by default);
    the SMO Client window flips from "waiting for Switch" to "ready" the
    moment HELLO arrives.
