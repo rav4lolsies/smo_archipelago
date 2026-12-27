@@ -1,4 +1,4 @@
-"""Tests for `_setup.deploy` — the SD-card / Ryujinx file copy layer."""
+"""Tests for `_setup.deploy` — the SD-card / Ryujinx / Eden file copy layer."""
 
 from __future__ import annotations
 
