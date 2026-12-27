@@ -19,7 +19,7 @@ Two targets exist:
     `<Eden Mod Data Location>/smo-archipelago/exefs/`. This follows
     Eden's standard per-game mod-folder layout and does not alter other mods.
 
-Both deploy paths take the same `build_dir` argument (the
+All deploy paths take the same `build_dir` argument (the
 `<bundled>/switch_mod/build/exefs/` produced by `build.py`) so
 switching between targets after a build doesn't require a rebuild —
 the bytes are identical, only the destination differs.
