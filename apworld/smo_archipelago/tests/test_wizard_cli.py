@@ -897,6 +897,32 @@ def test_run_deploy_sd_requires_explicit_path(tmp_path) -> None:
     assert "--deploy-path is required" in outcome.error
 
 
+def test_run_deploy_eden_requires_existing_mod_data_location(tmp_path) -> None:
+    missing = tmp_path / "not-an-eden-folder"
+    outcome = run_deploy("eden", missing, {})
+    assert outcome.ok is False
+    assert "Eden Mod Data Location" in outcome.error
+    assert not missing.exists()
+
+
+def test_run_deploy_eden_uses_selected_mod_data_location(monkeypatch, tmp_path) -> None:
+    mod_data = tmp_path / "EdenModData"
+    mod_data.mkdir()
+    captured: dict[str, Any] = {}
+
+    def fake_deploy(root, outputs):
+        captured["root"] = root
+        return _FakeDeployResult(
+            ok=True, target=f"Eden at {root}",
+            files=[(Path("subsdk9"), Path("mod/exefs/subsdk9"))],
+        )
+
+    monkeypatch.setattr("_setup.deploy.deploy_to_eden", fake_deploy)
+    outcome = run_deploy("eden", mod_data, {"subsdk9": Path("x")})
+    assert outcome.ok is True
+    assert captured["root"] == mod_data
+
+
 def test_run_deploy_custom_requires_explicit_path() -> None:
     outcome = run_deploy("custom", None, {})
     assert outcome.ok is False
