@@ -1,6 +1,6 @@
 # Spicy Meatball Overdrive
 
-An Archipelago client for **Super Mario Odyssey** on a modded Nintendo Switch.
+An Archipelago client for **Super Mario Odyssey** on a modded Nintendo Switch or supported emulator.
 
 This project provides an in-game module that:
 
