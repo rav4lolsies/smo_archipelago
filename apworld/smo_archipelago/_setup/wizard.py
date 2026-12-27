@@ -4,7 +4,7 @@ Entry point: `run_setup_wizard(smoap_path: str | None = None)`. Surfaced
 via the `/setup` slash command in SMOClient (which spawns this in a new
 window via `launch_subprocess` while SMOClient stays open). Covers both
 first-time setup and re-runs — bridge IP changes, apworld updates,
-switching deploy targets between Ryujinx / SD card / custom folder.
+switching deploy targets between Eden / Ryujinx / SD card / custom folder.
 
 Pages (sequenced; each calls `next_page()` when its work completes):
 
@@ -17,7 +17,7 @@ Pages (sequenced; each calls `next_page()` when its work completes):
                          and baked in as a fallback; the Switch mod's runtime
                          UDP discovery (DiscoveryResponder) handles the common
                          case where the LAN IP changes after the build.
-  6. DeployPage        — radio: SD card vs Ryujinx, with auto-detect
+  6. DeployPage        — radio: Eden / SD card / Ryujinx, with auto-detect where available
   7. DonePage          — "Launch SMOClient" button (if a .meatballsap was passed)
 
 The legacy `BridgeIpPage` (a TextInput where the user manually confirmed the
@@ -367,6 +367,7 @@ def run_setup_wizard(smoap_path: str | None = None) -> bool:
         "bridge_ip": detect_lan_ip(),
         "build_done": False,     # set True when cmake completes
         "deploy_target": saved_state.get("deploy_target", "ryujinx"),
+        "eden_root": saved_state.get("eden_root", ""),
         "ryujinx_root": str(detect_ryujinx_path() or ""),
         "sd_root": "",
         "custom_root": saved_state.get("custom_root", ""),
@@ -1719,6 +1720,22 @@ def run_setup_wizard(smoap_path: str | None = None) -> bool:
         grid.add_widget(ryu_input)
         grid.add_widget(Widget(size_hint_x=None, width=_BROWSE_W))
 
+        # Eden row — the user opens the game's Mod Data Location in Eden
+        # and pastes that exact directory. Portable installs vary, so we
+        # deliberately do not guess a global Eden path.
+        eden_cb = CheckBox(group="target",
+                           active=(wizard_state["deploy_target"] == "eden"),
+                           size_hint_x=None, width=_CB_W)
+        eden_input = TextInput(
+            text=wizard_state["eden_root"] or "(choose Eden's Open Mod Data Location)",
+            multiline=False,
+        )
+        grid.add_widget(eden_cb)
+        grid.add_widget(_label("Eden (emulator):",
+                               size_hint_x=None, width=_LBL_W))
+        grid.add_widget(eden_input)
+        grid.add_widget(Widget(size_hint_x=None, width=_BROWSE_W))
+
         # SD row
         sd_cb = CheckBox(group="target",
                          active=(wizard_state["deploy_target"] == "sd"),
@@ -1833,6 +1850,10 @@ def run_setup_wizard(smoap_path: str | None = None) -> bool:
                 target_kind = "ryujinx"
                 target_path = Path(ryu_input.text.strip())
                 wizard_state["ryujinx_root"] = str(target_path)
+            elif eden_cb.active:
+                target_kind = "eden"
+                target_path = Path(eden_input.text.strip())
+                wizard_state["eden_root"] = str(target_path)
             elif sd_cb.active:
                 target_kind = "sd"
                 target_path = Path(sd_input.text.strip())
@@ -1852,6 +1873,13 @@ def run_setup_wizard(smoap_path: str | None = None) -> bool:
             # event no one's reading on a Kivy page).
             if target_kind == "ryujinx" and not target_path.is_dir():
                 status.text = f"Ryujinx folder does not exist: {target_path}"
+                return
+            if target_kind == "eden" and not target_path.is_dir():
+                status.text = (
+                    f"Eden Mod Data Location does not exist: {target_path}. "
+                    "Right-click Super Mario Odyssey in Eden and choose "
+                    "Open Mod Data Location."
+                )
                 return
             if target_kind == "sd" and not target_path.exists():
                 status.text = f"SD card path does not exist: {target_path}"
@@ -1880,6 +1908,7 @@ def run_setup_wizard(smoap_path: str | None = None) -> bool:
             state.update({
                 "deploy_target": wizard_state["deploy_target"],
                 "ryujinx_root": wizard_state["ryujinx_root"],
+                "eden_root": wizard_state["eden_root"],
                 "sd_root": wizard_state["sd_root"],
                 "custom_root": wizard_state["custom_root"],
             })
@@ -1930,6 +1959,9 @@ def run_setup_wizard(smoap_path: str | None = None) -> bool:
                     "automatically.\n"
                     "  - For Ryujinx: boot SMO in Ryujinx; the mod is "
                     "already in the mods directory.\n"
+                    "  - For Eden: restart Eden, right-click Super Mario "
+                    "Odyssey, open Configure Game → Add-Ons, enable "
+                    "smo-archipelago, then launch SMO.\n"
                     "  - For Custom folder: the files are laid out under "
                     "`atmosphere/contents/0100000000010000/{exefs,romfs}/` "
                     "inside the folder you picked. Copy that whole subtree "
