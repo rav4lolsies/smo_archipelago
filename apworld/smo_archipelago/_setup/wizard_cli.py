@@ -983,7 +983,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--deploy-path", type=Path, default=None,
         help="Deploy destination path. Required for eden/sd/custom; "
-             "optional for ryujinx (auto-detects %%APPDATA%%/Ryujinx).",
+              "optional for ryujinx (auto-detects %%APPDATA%%/Ryujinx). " "For Eden, use the game's Open Mod Data Location folder.",
     )
     p.add_argument(
         "--hactool", type=Path, default=None,
