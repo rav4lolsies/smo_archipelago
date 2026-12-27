@@ -630,7 +630,7 @@ def run_build(
 
 # Deploy target kinds the CLI accepts. Kept here so the argparse choices
 # and the dispatcher stay in lockstep.
-DEPLOY_TARGETS: tuple[str, ...] = ("ryujinx", "sd", "custom", "none")
+DEPLOY_TARGETS: tuple[str, ...] = ("ryujinx", "eden", "sd", "custom", "none")
 
 
 def run_deploy(
@@ -652,7 +652,7 @@ def run_deploy(
     `deploy.detect_ryujinx_path()` provides the default.
     """
     from .deploy import (
-        deploy_to_custom_folder, deploy_to_ryujinx, deploy_to_sd,
+        deploy_to_custom_folder, deploy_to_eden, deploy_to_ryujinx, deploy_to_sd,
         detect_ryujinx_path,
     )
 
@@ -676,6 +676,17 @@ def run_deploy(
                   ok=False, error=err)
             return DeployOutcome(ok=False, target="ryujinx", error=err)
         result = deploy_to_ryujinx(Path(resolved), build_outputs)
+    elif target == "eden":
+        if target_path is None or not target_path.is_dir():
+            err = (
+                f"Eden Mod Data Location does not exist: {target_path!r}. "
+                "In Eden, right-click Super Mario Odyssey and choose "
+                "Open Mod Data Location, then enter that folder."
+            )
+            _emit(callback, "phase_end", phase=PHASE_DEPLOY, t0=anchor,
+                  ok=False, error=err)
+            return DeployOutcome(ok=False, target="eden", error=err)
+        result = deploy_to_eden(Path(target_path), build_outputs)
     elif target == "sd":
         if target_path is None:
             err = "--deploy-path is required for sd target"
@@ -971,7 +982,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--deploy-path", type=Path, default=None,
-        help="Deploy destination path. Required for sd/custom; "
+        help="Deploy destination path. Required for eden/sd/custom; "
              "optional for ryujinx (auto-detects %%APPDATA%%/Ryujinx).",
     )
     p.add_argument(
