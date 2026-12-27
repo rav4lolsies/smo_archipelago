@@ -630,7 +630,7 @@ def run_build(
 
 # Deploy target kinds the CLI accepts. Kept here so the argparse choices
 # and the dispatcher stay in lockstep.
-DEPLOY_TARGETS: tuple[str, ...] = ("ryujinx", "sd", "custom", "none")
+DEPLOY_TARGETS: tuple[str, ...] = ("ryujinx", "eden", "sd", "custom", "none")
 
 
 def run_deploy(
@@ -643,16 +643,16 @@ def run_deploy(
 ) -> DeployOutcome:
     """Copy build outputs to the chosen target.
 
-    `target` is one of "ryujinx", "sd", "custom", "none". The "none"
+    `target` is one of "ryujinx", "eden", "sd", "custom", "none". The "none"
     target is a no-op success path used by CI to skip the deploy step
     cleanly when only earlier phases need exercising.
 
-    `target_path` is required for sd / custom (no auto-detect at the
+    `target_path` is required for eden / sd / custom (no auto-detect at the
     CLI layer; the GUI handles defaults). For ryujinx, None means
     `deploy.detect_ryujinx_path()` provides the default.
     """
     from .deploy import (
-        deploy_to_custom_folder, deploy_to_ryujinx, deploy_to_sd,
+        deploy_to_custom_folder, deploy_to_eden, deploy_to_ryujinx, deploy_to_sd,
         detect_ryujinx_path,
     )
 
@@ -676,6 +676,17 @@ def run_deploy(
                   ok=False, error=err)
             return DeployOutcome(ok=False, target="ryujinx", error=err)
         result = deploy_to_ryujinx(Path(resolved), build_outputs)
+    elif target == "eden":
+        if target_path is None or not target_path.is_dir():
+            err = (
+                f"Eden Mod Data Location does not exist: {target_path!r}. "
+                "In Eden, right-click Super Mario Odyssey and choose "
+                "Open Mod Data Location, then enter that folder."
+            )
+            _emit(callback, "phase_end", phase=PHASE_DEPLOY, t0=anchor,
+                  ok=False, error=err)
+            return DeployOutcome(ok=False, target="eden", error=err)
+        result = deploy_to_eden(Path(target_path), build_outputs)
     elif target == "sd":
         if target_path is None:
             err = "--deploy-path is required for sd target"
@@ -971,8 +982,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--deploy-path", type=Path, default=None,
-        help="Deploy destination path. Required for sd/custom; "
-             "optional for ryujinx (auto-detects %%APPDATA%%/Ryujinx).",
+        help=(
+            "Deploy destination path. Required for eden/sd/custom; "
+            "optional for ryujinx (auto-detects %%APPDATA%%/Ryujinx). "
+            "For Eden, use the game's Open Mod Data Location folder."
+        ),
     )
     p.add_argument(
         "--hactool", type=Path, default=None,

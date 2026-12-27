@@ -12,11 +12,14 @@ Two targets exist:
 
   - **Ryujinx (emulator)**: files land at
     `%APPDATA%/Ryujinx/mods/contents/0100000000010000/smo-archipelago/exefs/`
-    (for `subsdk9` + `main.npdm`). Identical paths to the existing
-    `-DRYU_PATH=...` post-build hook in `switch-mod/CMakeLists.txt`, so
-    this is the well-known dev target.
+    (for `subsdk9` + `main.npdm`).
 
-Both deploy paths take the same `build_dir` argument (the
+  - **Eden (emulator)**: files land in a named mod folder under the
+    game's Mod Data Location selected by the user:
+    `<Eden Mod Data Location>/smo-archipelago/exefs/`. This follows
+    Eden's standard per-game mod-folder layout and does not alter other mods.
+
+All deploy paths take the same `build_dir` argument (the
 `<bundled>/switch_mod/build/exefs/` produced by `build.py`) so
 switching between targets after a build doesn't require a rebuild —
 the bytes are identical, only the destination differs.
@@ -43,6 +46,7 @@ SMO_TITLE_ID = "0100000000010000"
 # Module name under Ryujinx's mods/contents — matches the directory the
 # CMakeLists.txt `RYU_PATH` post-build hook writes into.
 RYU_MOD_NAME = "smo-archipelago"
+EDEN_MOD_NAME = "smo-archipelago"
 
 
 @dataclass
@@ -141,6 +145,20 @@ class DeployCopyError(OSError):
     error handler can display the source/destination context the user
     needs to diagnose the failure (and so the OSError catch in the deploy
     wrappers can dispatch on it without losing context)."""
+
+
+def _eden_layout(mod_data_root: Path) -> dict[str, Path]:
+    """Destination paths under Eden's game-specific Mod Data Location.
+
+    The caller passes the folder opened by Eden's "Open Mod Data Location"
+    command for Super Mario Odyssey. Eden expects each mod in its own named
+    subdirectory, with recognized content directories such as exefs inside.
+    """
+    mod = mod_data_root / EDEN_MOD_NAME
+    return {
+        "subsdk9": mod / "exefs" / "subsdk9",
+        "main.npdm": mod / "exefs" / "main.npdm",
+    }
 
 
 def _copy_files(
@@ -254,6 +272,34 @@ def deploy_to_ryujinx(
         return DeployResult(
             ok=False,
             target=f"Ryujinx at {ryujinx_root}",
+            files=[],
+            error=f"{type(cause).__name__}: {e}",
+        )
+
+
+def deploy_to_eden(
+    mod_data_root: Path,
+    build_outputs: dict[str, Path],
+) -> DeployResult:
+    """Install the module into Eden's game-specific Mod Data Location.
+
+    mod_data_root is the directory opened by Eden's "Open Mod Data Location"
+    action for Super Mario Odyssey. The function creates a dedicated
+    smo-archipelago/exefs/ folder below it.
+    """
+    try:
+        dests = _eden_layout(mod_data_root)
+        copied = _copy_files(build_outputs, dests)
+        return DeployResult(
+            ok=True,
+            target=f"Eden at {mod_data_root}",
+            files=copied,
+        )
+    except (OSError, PermissionError) as e:
+        cause = e.__cause__ if isinstance(e, DeployCopyError) and e.__cause__ else e
+        return DeployResult(
+            ok=False,
+            target=f"Eden at {mod_data_root}",
             files=[],
             error=f"{type(cause).__name__}: {e}",
         )
