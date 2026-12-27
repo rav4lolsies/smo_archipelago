@@ -28,9 +28,9 @@ Before you start, confirm all three:
   sitting in `%APPDATA%/SMOArchipelago/data/`
 - A compiled Switch module (`subsdk9` + `main.npdm` + `ap_config.json`)
   sitting in `%APPDATA%/SMOArchipelago/build/`
-- That module copied to **either** your modded Switch's SD card **or**
-  Ryujinx's mods directory (your choice; you can re-run setup and pick the
-  other one later)
+- That module copied to **one of** your modded Switch's SD card, Ryujinx's mods directory, or
+  Eden's per-game Mod Data Location (your choice; you can re-run setup and
+  pick another target later)
 
 You only need to run this once per machine. **Changing AP server or slot
 does NOT require re-running setup** — once setup is done, you can join any
@@ -95,7 +95,7 @@ to it, exactly like every other AP client.
       fallback; runtime UDP discovery is the primary path that lets the
       Switch find your PC even if the LAN IP changes later. Takes about
       a minute end to end.
-   6. Deploy target — usually **Real Switch (SD card)**:
+   6. Deploy target — choose **Eden**, **Ryujinx**, **Real Switch (SD card)**, or a custom folder:
       - **SD card:** wizard auto-detects mounted drives with an
         `atmosphere/` directory; pick yours or browse to it. Files land
         at `<drive>:\atmosphere\contents\0100000000010000\`. Eject the
@@ -103,11 +103,13 @@ to it, exactly like every other AP client.
       - **Custom folder:** writes the same `atmosphere/contents/...`
         subtree under a folder of your choice — useful if you sync your
         SD card through DBI, Goldleaf, a network share, or UMS later.
-      - **Ryujinx:** if you happen to already have Ryujinx set up
-        locally, it's a supported target — the wizard copies to
-        `%APPDATA%/Ryujinx/mods/contents/...`. (Ryujinx itself is no
-        longer publicly distributed; the wizard works with whichever
-        copy you already have.)
+      - **Eden:** right-click Super Mario Odyssey in Eden and choose
+        **Open Mod Data Location**. Paste that folder into the wizard's
+        Eden path field. The wizard creates a `smo-archipelago` mod folder
+        containing `exefs/`; after deployment, restart Eden, open
+        **Configure Game → Add-Ons**, enable `smo-archipelago`, and launch.
+      - **Ryujinx:** if you already have Ryujinx set up locally, the wizard
+        copies to `%APPDATA%/Ryujinx/mods/contents/...`.
    7. Done — wizard closes and returns control to SMO Client.
 6. **Boot SMO.** On your Switch (or in Ryujinx, if that's where you
    deployed) — the mod loads on game start. It dials your PC every
