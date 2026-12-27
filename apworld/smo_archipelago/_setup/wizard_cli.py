@@ -643,11 +643,11 @@ def run_deploy(
 ) -> DeployOutcome:
     """Copy build outputs to the chosen target.
 
-    `target` is one of "ryujinx", "sd", "custom", "none". The "none"
+    `target` is one of "ryujinx", "eden", "sd", "custom", "none". The "none"
     target is a no-op success path used by CI to skip the deploy step
     cleanly when only earlier phases need exercising.
 
-    `target_path` is required for sd / custom (no auto-detect at the
+    `target_path` is required for eden / sd / custom (no auto-detect at the
     CLI layer; the GUI handles defaults). For ryujinx, None means
     `deploy.detect_ryujinx_path()` provides the default.
     """
